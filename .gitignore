@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+.venv/
+
+# Compilação (inclui o banco de finais descompactado)
+build/
+
+# Banco de finais do Chinook: baixar da página da equipe (ver README)
+src/games/checkers/endgame/DB6.zip
+
+# Dados pesados ou regeneráveis; os resultados do TCC ficam versionados
+data/**/images/
+data/**/chinook_pages/
+data/**/attempt_*/
+data/**/failure_attempt_*
+
+# Arquivos temporários de comunicação com o worker
+mcts_*_req.txt
+mcts_*_res.txt
+*.tmp
+
+# Editores
+.vscode/
+.idea/
+
+# Figura gerada por tools/analise_vde.py
+figuras/

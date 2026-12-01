@@ -1,0 +1,139 @@
+{% extends 'base.html' %}
+{% set active = 'games' %}
+{% block title %}Checkers Viewer{% endblock %}
+{% block content %}
+<h1 class="h3 mb-4">Checkers State Visualizer</h1>
+
+<form method="get" class="row g-3 align-items-end p-3 mb-4 bg-light border rounded">
+  <div class="col-auto">
+    <label class="form-label">Experiment</label>
+    <input type="number" name="experiment" min="1" max="{{ max_experiments }}"
+           value="{{ experiment_id }}" class="form-control" onchange="this.form.submit()">
+  </div>
+  <div class="col-auto">
+    <label class="form-label">Game</label>
+    <input type="number" name="game" min="0" value="{{ game_id }}"
+           class="form-control" onchange="this.form.submit()">
+  </div>
+  <div class="col-auto">
+    <label class="form-label">State</label>
+    <input type="number" name="state" min="0" max="{{ max_state }}"
+           value="{{ state_idx }}" class="form-control" onchange="this.form.submit()">
+  </div>
+</form>
+
+{% if error %}
+  <div class="alert alert-danger">{{ error }}</div>
+{% else %}
+<details class="card mb-4">
+  <summary class="card-header fw-semibold">Details</summary>
+  <div class="card-body">
+    <div class="row g-3 mb-3">
+      <div class="col-md-6">
+        <span class="text-muted text-uppercase small">Black (p1)</span>
+        <p class="mb-0">{{ p1_info | replace('\n', '<br>') | safe }}</p>
+      </div>
+      <div class="col-md-6">
+        <span class="text-muted text-uppercase small">White (p2)</span>
+        <p class="mb-0">{{ p2_info | replace('\n', '<br>') | safe }}</p>
+      </div>
+    </div>
+    <div class="row g-3 mb-3">
+      <div class="col-md-6">
+        <div class="p-2 bg-light rounded">
+          <span class="d-block text-muted small">Level</span>
+          <strong class="fs-5">{{ level }}</strong>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="p-2 bg-light rounded">
+          <span class="d-block text-muted small">Play choice</span>
+          <strong class="fs-5">{{ play_choice }}</strong>
+        </div>
+      </div>
+    </div>
+    <h3 class="h6">Description</h3><p>{{ description or '—' }}</p>
+    <h3 class="h6">Observations</h3><p>{{ observations or '—' }}</p>
+    <h3 class="h6">Game Statuses</h3>
+    <div class="d-flex flex-wrap gap-2 mb-3">
+      {% for status, count in status_count.items() %}
+        <div class="p-2 bg-light rounded">
+          <span class="d-block text-muted small">{{ status }}</span>
+          <strong class="fs-5">{{ count }}</strong>
+        </div>
+      {% else %}
+        <p>—</p>
+      {% endfor %}
+    </div>
+    <h3 class="h6">Game</h3>
+    <span class="badge rounded-pill text-bg-dark">
+      {{ status_per_game.get('game_' ~ game_id, 'unknown status') }}</span>
+  </div>
+</details>
+
+{% if not has_images %}
+<div class="text-center p-5 border rounded bg-light">
+  <p class="mb-3 text-muted">This game has no images yet.</p>
+  <form method="post" action="{{ url_for('games_generate_images') }}" id="gen-form">
+    <input type="hidden" name="experiment" value="{{ experiment_id }}">
+    <input type="hidden" name="game" value="{{ game_id }}">
+    <input type="hidden" name="state" value="{{ state_idx }}">
+    <input type="hidden" name="substate" value="{{ substate }}">
+    <button type="submit" class="btn btn-primary btn-lg" id="gen-btn">
+      Generate all images for this game
+    </button>
+  </form>
+  <div id="gen-loading" class="d-none mt-4">
+    <div class="spinner-border text-primary" role="status">
+      <span class="visually-hidden">Generating…</span>
+    </div>
+    <p class="mt-2 mb-0 text-muted">Generating images… this may take a moment.</p>
+  </div>
+</div>
+<script>
+  document.getElementById('gen-form').addEventListener('submit', function () {
+    document.getElementById('gen-btn').disabled = true;
+    document.getElementById('gen-loading').classList.remove('d-none');
+  });
+</script>
+{% else %}
+<h2 class="h4 mb-3">State: {{ state_idx }} of {{ max_state }}</h2>
+
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="row row-cols-4 g-2">
+      {% for i in range(num_substates) %}
+        <div class="col">
+          <a class="d-block text-decoration-none text-center small p-1 border border-2 rounded
+                    {{ 'border-success fw-semibold text-body' if i == substate else 'border-transparent text-muted' }}"
+             href="{{ url_for('games', experiment=experiment_id, game=game_id, state=state_idx, substate=i) }}">
+            <img loading="lazy" class="img-fluid rounded"
+                 src="{{ url_for('games_board_image', experiment=experiment_id, game=game_id, state=state_idx, substate=i) }}"
+                 alt="substate {{ i }}">
+            <span class="d-block">Substate {{ i }}</span>
+          </a>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="d-flex gap-3 align-items-start">
+      <img class="img-fluid rounded selected-board"
+           src="{{ url_for('games_board_image', experiment=experiment_id, game=game_id, state=state_idx, substate=substate) }}"
+           alt="selected board">
+      {% if selected_move %}
+      <div class="p-3 rounded move-info {{ 'future' if selected_move.is_future else 'bg-light' }}">
+        <p class="mb-1">move: <code>{{ selected_move.movement }}</code></p>
+        <p class="mb-1">average reward: {{ '%.2f' | format(selected_move.average_reward) }}</p>
+        <p class="mb-1">visits: {{ selected_move.visits }}</p>
+        <p class="mb-1">parent visits: {{ selected_move.parent_visits }}</p>
+        <p class="mb-0">ucb1: {{ '%.4f' | format(selected_move.ucb1) }}</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endif %}
+{% endblock %}
