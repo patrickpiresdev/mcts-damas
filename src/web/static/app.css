@@ -1,0 +1,21 @@
+/* Customizations on top of Bootstrap — only what Bootstrap utilities can't express. */
+
+/* Transparent border so unselected substate thumbnails keep the same box size
+   as the selected one (which uses Bootstrap's .border-success). */
+.border-transparent { border-color: transparent !important; }
+
+/* <details> used as a Bootstrap card: make the summary header look clickable. */
+details > summary { cursor: pointer; list-style: none; }
+details > summary::-webkit-details-marker { display: none; }
+
+/* The selected board image shouldn't grow to fill the column next to its stats. */
+.selected-board { max-width: 60%; }
+
+/* Highlight the move that was actually played (Bootstrap has no "success tint"). */
+.move-info.future {
+  background: #eaf6eb;
+  border: 1px solid var(--bs-success);
+}
+
+/* vis.js network needs an explicit height to render. */
+.tree-canvas { height: 70vh; }

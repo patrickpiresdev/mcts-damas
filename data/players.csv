@@ -1,0 +1,6 @@
+id,kind,simulation_policy,simulation_depth,backend,use_adjudicator
+1,mcts,random,0,c,true
+2,mcts,heuristic,0,c,true
+3,chinook,,,,
+4,mcts,minimax,2,c,true
+5,mcts,minimax,1,c,true

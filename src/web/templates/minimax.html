@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+{% set active = 'minimax' %}
+{% block title %}Minimax Tree{% endblock %}
+{% block head %}
+{% if payload_json %}
+<link rel="stylesheet" href="https://unpkg.com/vis-network/styles/vis-network.min.css">
+<script src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
+{% endif %}
+{% endblock %}
+{% block content %}
+<h1 class="h3">Minimax (negamax) Search Tree</h1>
+<p>Runs the actual C <code>minimax_policy</code> search on one position and shows
+every explored state, the leaf evaluations, and how values back up to choose the
+root move.</p>
+
+<form method="get" class="p-3 mb-4 bg-light border rounded">
+  <div class="row g-3 align-items-end mb-3">
+    <div class="col-auto">
+      <label class="form-label">Side to move</label>
+      <select name="side" class="form-select">
+        <option value="black" {{ 'selected' if side == 'black' else '' }}>black</option>
+        <option value="white" {{ 'selected' if side == 'white' else '' }}>white</option>
+      </select>
+    </div>
+    <div class="col-auto">
+      <label class="form-label">Depth</label>
+      <input type="number" name="depth" min="1" max="6" value="{{ depth }}" class="form-control">
+    </div>
+    <div class="col-auto">
+      <button type="submit" class="btn btn-success">Run search</button>
+    </div>
+  </div>
+  <div>
+    <label class="form-label">Board — Python list of 8 rows (1/2 = black pawn/king, -1/-2 = white pawn/king, 0 = empty)</label>
+    <textarea name="board" rows="11" spellcheck="false" class="form-control font-monospace">{{ board_text }}</textarea>
+  </div>
+</form>
+
+{% if error %}
+  <div class="alert alert-danger">{{ error }}</div>
+{% elif not has_run %}
+  <div class="alert alert-info">Set up a position and click <strong>Run search</strong>.</div>
+{% elif payload_json %}
+  <p class="text-muted small">
+    {{ node_count }} nodes. Top-down search tree; each node is a board state with
+    its backed-up value shown to its right. Scroll to zoom, drag to pan. Green
+    edges/frames mark the principal (best) line. Click a node to inspect it.
+  </p>
+  <div id="tree" class="tree-canvas border rounded"></div>
+  <div id="inspector" class="mt-3 p-3 bg-light border rounded">
+    <p class="text-muted mb-0">Click a node to inspect it.</p>
+  </div>
+
+  <script type="application/json" id="tree-data">{{ payload_json | safe }}</script>
+  <script>
+    (function () {
+      const data = JSON.parse(document.getElementById('tree-data').textContent);
+      const nodes = new vis.DataSet(data.nodes);
+      const edges = new vis.DataSet(data.edges);
+      const network = new vis.Network(
+        document.getElementById('tree'), { nodes: nodes, edges: edges }, data.options);
+      const inspector = document.getElementById('inspector');
+      network.on('click', function (params) {
+        if (params.nodes.length) {
+          inspector.innerHTML = data.info[params.nodes[0]] || '';
+        }
+      });
+    })();
+  </script>
+{% endif %}
+{% endblock %}
